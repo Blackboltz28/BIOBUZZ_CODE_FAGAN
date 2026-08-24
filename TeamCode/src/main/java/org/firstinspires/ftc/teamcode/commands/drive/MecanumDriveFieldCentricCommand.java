@@ -6,21 +6,26 @@ import com.arcrobotics.ftclib.drivebase.RobotDrive;
 import com.arcrobotics.ftclib.geometry.Vector2d;
 
 import org.firstinspires.ftc.teamcode.subsystems.MecanumDriveSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.OdometrySubsystem;
 
 import java.util.function.DoubleSupplier;
 
-public class MecanumDriveFieldCentric extends CommandBase {
+public class MecanumDriveFieldCentricCommand extends CommandBase {
 
     private final MecanumDriveSubsystem  driveSystem;
+    private final OdometrySubsystem odometrySubsystem;
     private final DoubleSupplier moveSupplier, turnSupplier, strafeSupplier;
 
-    public MecanumDriveFieldCentric(
+    public MecanumDriveFieldCentricCommand(
             MecanumDriveSubsystem driveSubsystem,
+            OdometrySubsystem odometrySubsystem,
             DoubleSupplier moveSupplier,
             DoubleSupplier turnSupplier,
             DoubleSupplier strafeSupplier
     ) {
         this.driveSystem = driveSubsystem;
+        this.odometrySubsystem = odometrySubsystem;
+
         this.moveSupplier = moveSupplier;
         this.turnSupplier = turnSupplier;
         this.strafeSupplier = strafeSupplier;
@@ -32,11 +37,10 @@ public class MecanumDriveFieldCentric extends CommandBase {
         double move = moveSupplier.getAsDouble(), turn = turnSupplier.getAsDouble(), strafe = strafeSupplier.getAsDouble();
 
         Vector2d input = new Vector2d(strafe, move);
-        input = input.rotateBy(-0.0); // Robot angle
+        input = input.rotateBy(-odometrySubsystem.getPosition().heading); // Robot angle
 
         double theta = input.angle();
 
-        double[] wheelSpeeds = new double[4];
         double frontLeftPower, frontRightPower, backLeftPower, backRightPower;
         frontLeftPower = Math.sin(theta + Math.PI / 4.0);
         frontRightPower = Math.sin(theta - Math.PI / 4.0);
@@ -49,10 +53,10 @@ public class MecanumDriveFieldCentric extends CommandBase {
         backLeftPower *= input.magnitude() / maxMagnitude;
         backRightPower *= input.magnitude() / maxMagnitude;
 
-        wheelSpeeds[RobotDrive.MotorType.kFrontLeft.value] += turn;
-        wheelSpeeds[RobotDrive.MotorType.kFrontRight.value] -= turn;
-        wheelSpeeds[RobotDrive.MotorType.kBackLeft.value] += turn;
-        wheelSpeeds[RobotDrive.MotorType.kBackRight.value] -= turn;
+        frontLeftPower += turn;
+        frontRightPower -= turn;
+        backLeftPower += turn;
+        backRightPower -= turn;
 
         maxMagnitude = Math.max(frontLeftPower, Math.max(frontRightPower, Math.max(backLeftPower, backRightPower)));
         frontLeftPower /= maxMagnitude;

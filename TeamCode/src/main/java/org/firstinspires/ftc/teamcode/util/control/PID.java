@@ -48,4 +48,24 @@ public class PID {
 
         return pid;
     }
+
+    public double run(double error) {
+        long thisTime = System.nanoTime();
+        double dt = ((thisTime - lastTime) / (10e9));
+
+        double proportional = kp * error;
+        integral += ki * error * dt;
+        double derivative = kd * (error - lastError) / dt;
+
+        double pid = proportional + integral + derivative;
+
+        if (Math.abs(pid) > max_value) {
+            pid = Math.signum(pid) * max_value;
+        }
+
+        lastError = error;
+        lastTime = thisTime;
+
+        return pid;
+    }
 }

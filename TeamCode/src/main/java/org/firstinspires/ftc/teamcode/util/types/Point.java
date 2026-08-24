@@ -25,6 +25,15 @@ public class Point {
         this.y = pose.y;
     }
 
+    public Point() {
+        this.x = 0;
+        this.y = 0;
+    }
+
+    public double direction() {
+        return Math.atan2(y, x);
+    }
+
     public Point augment(Point aug) {
         return new Point(x + aug.x, y + aug.y);
     }
@@ -35,6 +44,10 @@ public class Point {
 
     public boolean equals(Point p) {
         return p.x == x && p.y == y;
+    }
+
+    public double distance(Point p) {
+        return Math.sqrt((x-p.x)*(x-p.x) + (y-p.y)*(y-p.y));
     }
 
     public boolean withinRange(Point p, double range) {

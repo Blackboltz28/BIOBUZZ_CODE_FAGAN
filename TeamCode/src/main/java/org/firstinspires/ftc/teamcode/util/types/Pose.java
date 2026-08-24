@@ -59,12 +59,32 @@ public class Pose {
         return withinX && withinY && withinHeading;
     }
 
-    public Pose add(Pose newPose) {
-        return new Pose(x + newPose.x, y + newPose.y, heading + newPose.heading);
+    public Pose add(Pose other) {
+        return new Pose(x + other.x, y + other.y, heading + other.heading);
     }
 
     public Pose add(double x_, double y_, double h_) {
         return new Pose(x + x_, y + y_, heading + h_);
+    }
+
+    public Pose sub(Pose other) {
+        return new Pose(x - other.x, y - other.y, heading - other.heading);
+    }
+
+    public Pose sub(double x_, double y_, double h_) {
+        return new Pose(x - x_, y - y_, heading - h_);
+    }
+
+    public static Pose max(Pose current, Pose other) {
+        return new Pose(Math.max(current.x, other.x), Math.max(current.y, other.y), Math.max(current.heading, other.heading)); // Watch out for the heading call in case it is unnormalized
+    }
+
+    public static Pose abs(Pose pose) {
+        return new Pose(Math.abs(pose.x), Math.abs(pose.y), Math.abs(pose.heading));
+    }
+
+    public double magnitude() {
+        return Math.sqrt(x*x + y*y);
     }
 
     public Pose relativeTransform(double distFor, double distLat, double rot) {
@@ -81,6 +101,10 @@ public class Pose {
         double h_ = heading + angle;
 
         return new Pose(x_, y_, h_);
+    }
+
+    public Pose rotate(double angle) {
+        return rotate(new Point(0, 0), angle);
     }
 
     @NonNull

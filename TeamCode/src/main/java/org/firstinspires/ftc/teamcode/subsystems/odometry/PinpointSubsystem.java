@@ -16,11 +16,16 @@ public class PinpointSubsystem extends SubsystemBase {
     private static Pose currentPose;
     private static Pose lastPose;
     private static Pose velocityPose;
+    private static Pose prevVel;
     private static Pose accelerationPose;
     private static long lastTime;
 
     public PinpointSubsystem(HardwareMap map) {
-        pinpoint = map.get(GoBildaPinpointDriver.class, "pinpoint");
+        try {
+            pinpoint = map.get(GoBildaPinpointDriver.class, "pinpoint");
+        } catch (Exception e) {
+            throw new RuntimeException("Cannot find pinpoint hardware map.");
+        }
     }
 
     public void init(double xOffset, double yOffset) {
@@ -31,10 +36,11 @@ public class PinpointSubsystem extends SubsystemBase {
         pinpoint.resetPosAndIMU();
         pinpoint.recalibrateIMU();
 
-        currentPose = new Pose(0, 0, 0);
-        lastPose = new Pose(0, 0, 0);
-        velocityPose = new Pose(0, 0, 0);
-        accelerationPose = new Pose(0, 0, 0);
+        currentPose = new Pose();
+        lastPose = new Pose();
+        velocityPose = new Pose();
+        prevVel = new Pose();
+        accelerationPose = new Pose();
 
         lastTime = System.nanoTime();
     }
@@ -43,52 +49,55 @@ public class PinpointSubsystem extends SubsystemBase {
         pinpoint.setOffsets(xOffset, yOffset, DistanceUnit.INCH);
     }
 
-    public void resetPose() {
+    public void resetPosition() {
         pinpoint.resetPosAndIMU();
     }
 
-    public void setPose(Pose newPose) {
-        updatePose();
+    public void setPosition(Pose newPose) {
+        update();
         pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, newPose.x, newPose.y, AngleUnit.RADIANS, newPose.heading));
         pinpoint.update();
         lastPose = new Pose(newPose);
+        update();
     }
 
-    public void updatePose() {
+    public void update() {
         pinpoint.update();
+
+        long currentTime = System.nanoTime();
+
+        double dt = (currentTime - lastTime) / (1e9);
+
         currentPose.x = pinpoint.getPosX(DistanceUnit.INCH);
         currentPose.y = pinpoint.getPosY(DistanceUnit.INCH);
+        currentPose.heading = pinpoint.getHeading(AngleUnit.RADIANS);
+
+        velocityPose.x = pinpoint.getVelX(DistanceUnit.INCH);
+        velocityPose.y = pinpoint.getVelY(DistanceUnit.INCH);
+        velocityPose.heading = pinpoint.getHeadingVelocity(AngleUnit.RADIANS.getUnnormalized());
+
+        accelerationPose.x = (velocityPose.x - prevVel.x) / dt;
+        accelerationPose.y = (velocityPose.y - prevVel.y) / dt;
+        accelerationPose.heading = (velocityPose.heading - prevVel.heading) / dt;
+
         lastPose = new Pose(currentPose);
-        currentPose.heading = AngleUnit.normalizeRadians(pinpoint.getHeading(AngleUnit.RADIANS));
+        prevVel = new Pose(velocityPose);
+        lastTime = currentTime;
     }
 
     public Pose getPose() {
         return currentPose;
     }
 
-    public void updateVelocity() {
-        pinpoint.update();
-        velocityPose.x = pinpoint.getVelX(DistanceUnit.INCH);
-        velocityPose.y = pinpoint.getVelY(DistanceUnit.INCH);
-        velocityPose.heading = pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.RADIANS);
-    }
-
     public Pose getVelocity() {
         return velocityPose;
-    }
-
-    public void updateAcceleration() {
-        Pose prevVel = new Pose(velocityPose);
-        updateVelocity();
-        double dt = (System.nanoTime() - lastTime) / (1e9);
-
-        accelerationPose.x = (velocityPose.x - prevVel.x) / dt;
-        accelerationPose.y = (velocityPose.y - prevVel.y) / dt;
-        accelerationPose.heading = (velocityPose.heading - prevVel.heading) / dt;
     }
 
     public Pose getAcceleration() {
         return accelerationPose;
     }
 
+    public long getLastUpdateNano() {
+        return lastTime;
+    }
 }

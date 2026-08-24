@@ -6,12 +6,12 @@ import org.firstinspires.ftc.teamcode.subsystems.MecanumDriveSubsystem;
 
 import java.util.function.DoubleSupplier;
 
-public class DefaultMecanumDriveCommand extends CommandBase {
+public class MecanumDriveRobotCentricCommand extends CommandBase {
 
     private final MecanumDriveSubsystem  driveSystem;
     private final DoubleSupplier moveSupplier, turnSupplier, strafeSupplier;
 
-    public DefaultMecanumDriveCommand(
+    public MecanumDriveRobotCentricCommand(
             MecanumDriveSubsystem driveSubsystem,
             DoubleSupplier moveSupplier,
             DoubleSupplier turnSupplier,
@@ -29,7 +29,6 @@ public class DefaultMecanumDriveCommand extends CommandBase {
     public void execute() {
         driveSystem.drive(moveSupplier.getAsDouble(),
                           turnSupplier.getAsDouble(),
-                          strafeSupplier.getAsDouble(),
-                 1.0);
+                          strafeSupplier.getAsDouble());
     }
 }
